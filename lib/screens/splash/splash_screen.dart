@@ -58,21 +58,21 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: RepartoColors.lightBg,
       body: Stack(
         children: [
           // Background radial glow
           Positioned(
-            top: MediaQuery.of(context).size.height * 0.3,
-            left: MediaQuery.of(context).size.width * 0.2,
-            right: MediaQuery.of(context).size.width * 0.2,
-            height: 250,
+            top: MediaQuery.of(context).size.height * 0.28,
+            left: MediaQuery.of(context).size.width * 0.15,
+            right: MediaQuery.of(context).size.width * 0.15,
+            height: 280,
             child: Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    RepartoColors.primaryRed.withValues(alpha: 0.08),
+                    RepartoColors.primaryRed.withValues(alpha: 0.14),
                     Colors.transparent,
                   ],
                 ),
@@ -90,10 +90,15 @@ class _SplashScreenState extends State<SplashScreen>
                     return Transform.scale(
                       scale: _scaleAnimation.value,
                       child: Container(
-                        width: 96,
-                        height: 96,
+                        width: 100,
+                        height: 100,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(24),
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          border: Border.all(
+                            color: RepartoColors.primaryRed.withValues(alpha: 0.2),
+                            width: 1.5,
+                          ),
                           boxShadow: [
                             BoxShadow(
                               color: RepartoColors.primaryRedGlow.withValues(alpha: 0.35),
@@ -103,8 +108,7 @@ class _SplashScreenState extends State<SplashScreen>
                             ),
                           ],
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(24),
+                        child: ClipOval(
                           child: Image.asset(
                             AppConstants.appLogoAsset,
                             width: 96,

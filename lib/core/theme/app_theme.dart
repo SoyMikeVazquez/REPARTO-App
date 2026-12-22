@@ -42,7 +42,7 @@ class RepartoTheme {
         color: RepartoColors.darkCard,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
           side: const BorderSide(color: RepartoColors.darkBorder, width: 1),
         ),
         margin: EdgeInsets.zero,
@@ -50,18 +50,26 @@ class RepartoTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: RepartoColors.darkCard,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(9999),
           borderSide: const BorderSide(color: RepartoColors.darkBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(9999),
           borderSide: const BorderSide(color: RepartoColors.darkBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(9999),
           borderSide: const BorderSide(color: RepartoColors.primaryRed, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(9999),
+          borderSide: const BorderSide(color: RepartoColors.statusCanceled),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(9999),
+          borderSide: const BorderSide(color: RepartoColors.statusCanceled, width: 1.5),
         ),
         hintStyle: const TextStyle(
           color: RepartoColors.darkTextMuted,
@@ -71,13 +79,14 @@ class RepartoTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: RepartoColors.primaryRed,
+          backgroundColor: Colors.transparent,
+          disabledBackgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: const StadiumBorder(),
           textStyle: GoogleFonts.outfit(
             fontSize: 15,
             fontWeight: FontWeight.w700,
@@ -87,16 +96,33 @@ class RepartoTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
           foregroundColor: RepartoColors.darkTextPrimary,
           side: const BorderSide(color: RepartoColors.darkBorder),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: const StadiumBorder(),
           textStyle: GoogleFonts.outfit(
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          shape: const StadiumBorder(),
+          foregroundColor: RepartoColors.primaryRed,
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
         ),
       ),
       dividerTheme: const DividerThemeData(
@@ -145,7 +171,7 @@ class RepartoTheme {
         color: RepartoColors.lightCard,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
           side: const BorderSide(color: RepartoColors.lightBorder, width: 1),
         ),
         margin: EdgeInsets.zero,
@@ -153,18 +179,26 @@ class RepartoTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: RepartoColors.lightCard,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(9999),
           borderSide: const BorderSide(color: RepartoColors.lightBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(9999),
           borderSide: const BorderSide(color: RepartoColors.lightBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(9999),
           borderSide: const BorderSide(color: RepartoColors.primaryRed, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(9999),
+          borderSide: const BorderSide(color: RepartoColors.statusCanceled),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(9999),
+          borderSide: const BorderSide(color: RepartoColors.statusCanceled, width: 1.5),
         ),
         hintStyle: const TextStyle(
           color: RepartoColors.lightTextMuted,
@@ -174,18 +208,50 @@ class RepartoTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: RepartoColors.primaryRed,
+          backgroundColor: Colors.transparent,
+          disabledBackgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: const StadiumBorder(),
           textStyle: GoogleFonts.outfit(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.3,
           ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          foregroundColor: RepartoColors.slateInk,
+          side: const BorderSide(color: RepartoColors.lightBorder),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: const StadiumBorder(),
+          textStyle: GoogleFonts.outfit(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          shape: const StadiumBorder(),
+          foregroundColor: RepartoColors.primaryRed,
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
         ),
       ),
       dividerTheme: const DividerThemeData(

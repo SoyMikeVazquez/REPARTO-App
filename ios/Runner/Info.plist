@@ -26,6 +26,26 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>comgooglemaps</string>
+		<string>waze</string>
+		<string>maps</string>
+		<string>whatsapp</string>
+		<string>tel</string>
+		<string>https</string>
+		<string>http</string>
+	</array>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Pídelo Seguro necesita acceso continuo a tu ubicación para actualizar el trayecto de entrega mientras la app está en segundo plano.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Pídelo Seguro necesita acceso a tu ubicación para asignarte pedidos cercanos y guiarte en tus entregas en tiempo real.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Pídelo Seguro requiere acceso a la cámara para tomar fotos de tu identificación oficial (INE), rostro, placas del vehículo y comprobantes de entrega.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Pídelo Seguro requiere acceso a tu galería de fotos para adjuntar tu identificación oficial (INE), fotos de perfil y fotografías de tu vehículo.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Pídelo Seguro requiere permiso para guardar fotos de comprobantes de entrega en tu carrete.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -78,7 +78,7 @@ class _CourierHomeMapScreenState extends State<CourierHomeMapScreen> {
                         ],
                       ),
                       child: const Icon(
-                        Icons.motorcycle,
+                        Icons.motorcycle_outlined,
                         color: Colors.white,
                         size: 24,
                       ),
@@ -100,7 +100,7 @@ class _CourierHomeMapScreenState extends State<CourierHomeMapScreen> {
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2),
                           ),
-                          child: const Icon(Icons.fastfood, color: Colors.white, size: 20),
+                          child: const Icon(Icons.fastfood_outlined, color: Colors.white, size: 20),
                         ),
                       ),
                     );
@@ -120,7 +120,7 @@ class _CourierHomeMapScreenState extends State<CourierHomeMapScreen> {
                   heroTag: 'sim_gps_home',
                   mini: true,
                   backgroundColor: isDark ? RepartoColors.darkBgSecondary : Colors.white,
-                  child: Icon(Icons.speed_rounded, color: isDark ? Colors.white : Colors.black),
+                  child: Icon(Icons.speed_outlined, color: isDark ? Colors.white : Colors.black),
                   onPressed: () {
                     routeProv.simulateGpsStep();
                     _mapController.move(LatLng(routeProv.courierLat, routeProv.courierLng), _mapController.camera.zoom);
@@ -131,7 +131,7 @@ class _CourierHomeMapScreenState extends State<CourierHomeMapScreen> {
                   heroTag: 'center_gps_home',
                   mini: true,
                   backgroundColor: isDark ? RepartoColors.darkBgSecondary : Colors.white,
-                  child: const Icon(Icons.my_location, color: RepartoColors.primaryRed),
+                  child: const Icon(Icons.my_location_outlined, color: RepartoColors.primaryRed),
                   onPressed: () {
                     _mapController.move(courierLatLng, 16.0);
                   },
@@ -226,7 +226,7 @@ class _CourierHomeMapScreenState extends State<CourierHomeMapScreen> {
                                               ),
                                             ],
                                           ),
-                                          const Icon(Icons.chevron_right, color: Colors.grey),
+                                          const Icon(Icons.chevron_right_outlined, color: Colors.grey),
                                         ],
                                       ),
                                     ),

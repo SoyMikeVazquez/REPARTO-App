@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../theme/app_colors.dart';
 import 'reparto_button.dart';
+import 'reparto_card.dart';
 
 class AuthErrorInfo {
   final String title;
@@ -23,7 +24,7 @@ class AuthErrorHelper {
       return const AuthErrorInfo(
         title: 'Error Inesperado',
         message: 'Ocurrió un error inesperado. Por favor, inténtalo de nuevo.',
-        icon: Icons.error_outline_rounded,
+        icon: Icons.error_outline,
       );
     }
 
@@ -39,7 +40,7 @@ class AuthErrorHelper {
           title: 'Credenciales Incorrectas',
           message:
               'El correo electrónico o la contraseña ingresados no coinciden con nuestros registros. Verifica tus datos e inténtalo de nuevo.',
-          icon: Icons.lock_reset_rounded,
+          icon: Icons.lock_reset_outlined,
         );
       }
 
@@ -49,7 +50,7 @@ class AuthErrorHelper {
           title: 'Correo No Confirmado',
           message:
               'Tu correo electrónico aún no ha sido confirmado. Revisa tu bandeja de entrada o carpeta de spam para verificar tu cuenta.',
-          icon: Icons.mark_email_unread_rounded,
+          icon: Icons.mark_email_unread_outlined,
         );
       }
 
@@ -58,7 +59,7 @@ class AuthErrorHelper {
           title: 'Cuenta No Encontrada',
           message:
               'No encontramos ninguna cuenta registrada con este correo electrónico.',
-          icon: Icons.person_search_rounded,
+          icon: Icons.person_search_outlined,
         );
       }
 
@@ -70,7 +71,7 @@ class AuthErrorHelper {
           title: 'Demasiados Intentos',
           message:
               'Has realizado demasiadas solicitudes en poco tiempo. Por seguridad, espera 2 minutos antes de intentarlo de nuevo.',
-          icon: Icons.hourglass_empty_rounded,
+          icon: Icons.hourglass_empty_outlined,
         );
       }
 
@@ -100,7 +101,7 @@ class AuthErrorHelper {
         return const AuthErrorInfo(
           title: 'Contraseña Débil',
           message: 'La contraseña debe tener al menos 6 caracteres.',
-          icon: Icons.security_rounded,
+          icon: Icons.security_outlined,
         );
       }
 
@@ -126,11 +127,23 @@ class AuthErrorHelper {
         title: 'Error de Conexión',
         message:
             'No se pudo conectar con el servidor. Revisa tu conexión a internet o verifica los permisos de red del sistema.',
-        icon: Icons.wifi_off_rounded,
+        icon: Icons.wifi_off_outlined,
       );
     }
 
-    // 2. Repartidor no encontrado en tabla 'repartidores'
+    // 2. Cliente no encontrado en tabla 'deliveries' / 'ordenes'
+    if (rawStr.contains('cliente no existe') ||
+        rawStr.contains('no se encontraron entregas') ||
+        rawStr.contains('no se encontraron pedidos')) {
+      return const AuthErrorInfo(
+        title: 'El Cliente No Existe',
+        message:
+            'No se encontraron entregas ni pedidos asociados a los datos solicitados en Pidelo Seguro. Verifica el número celular o correo registrado.',
+        icon: Icons.person_off_outlined,
+      );
+    }
+
+    // 3. Repartidor no encontrado en tabla 'repartidores'
     if (rawStr.contains('no está registrada en la tabla de "repartidores"') ||
         rawStr.contains('tabla de repartidores') ||
         rawStr.contains('no está registrado como repartidor') ||
@@ -139,17 +152,17 @@ class AuthErrorHelper {
         title: 'Repartidor No Registrado',
         message:
             'No existe un registro de repartidor vinculado a esta cuenta. Si eres nuevo, puedes solicitar tu alta con el botón "Solicitar Registro".',
-        icon: Icons.two_wheeler_rounded,
+        icon: Icons.two_wheeler_outlined,
       );
     }
 
-    // 3. Estatus de cuenta
+    // 4. Estatus de cuenta
     if (rawStr.contains('pendiente')) {
       return const AuthErrorInfo(
         title: 'Solicitud en Revisión',
         message:
             'Tu solicitud de repartidor sigue en proceso de validación. Te avisaremos en cuanto tu cuenta esté aprobada.',
-        icon: Icons.hourglass_top_rounded,
+        icon: Icons.hourglass_top_outlined,
       );
     }
 
@@ -160,7 +173,7 @@ class AuthErrorHelper {
         title: 'Cuenta Inactiva',
         message:
             'Tu cuenta de repartidor no se encuentra activa en este momento. Por favor comunícate con el administrador o soporte.',
-        icon: Icons.block_rounded,
+        icon: Icons.block_outlined,
       );
     }
 
@@ -172,7 +185,7 @@ class AuthErrorHelper {
         title: 'Credenciales Incorrectas',
         message:
             'El correo electrónico o la contraseña ingresados son incorrectos. Por favor, verifica tus datos e inténtalo de nuevo.',
-        icon: Icons.lock_reset_rounded,
+        icon: Icons.lock_reset_outlined,
       );
     }
 
@@ -185,7 +198,7 @@ class AuthErrorHelper {
     return AuthErrorInfo(
       title: 'Aviso de Acceso',
       message: cleanMsg,
-      icon: Icons.info_outline_rounded,
+      icon: Icons.info_outline,
     );
   }
 
@@ -215,25 +228,11 @@ class AuthErrorHelper {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Ícono decorado con fondo circular
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: RepartoColors.primaryRed.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: RepartoColors.primaryRed.withValues(alpha: 0.2),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Center(
-                      child: Icon(
-                        info.icon,
-                        size: 32,
-                        color: RepartoColors.primaryRed,
-                      ),
-                    ),
+                  // Ícono decorado con estética circular oficial
+                  AuraIconCircle(
+                    icon: info.icon,
+                    size: 64,
+                    iconSize: 30,
                   ),
                   const SizedBox(height: 18),
 
@@ -247,7 +246,7 @@ class AuthErrorHelper {
                       letterSpacing: -0.3,
                       color: isDark
                           ? RepartoColors.darkTextPrimary
-                          : const Color(0xFF111827),
+                          : const Color(0xFF111111),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -261,7 +260,7 @@ class AuthErrorHelper {
                       height: 1.45,
                       color: isDark
                           ? RepartoColors.darkTextSecondary
-                          : const Color(0xFF4B5563),
+                          : const Color(0xFF525252),
                     ),
                   ),
                   const SizedBox(height: 24),

@@ -21,13 +21,34 @@ class RepartoBadge extends StatelessWidget {
     Color textColor;
 
     switch (status.toLowerCase()) {
+      case 'assigned':
+      case 'asignado':
+      case 'asignada':
+        bg = RepartoColors.statusReadyBg;
+        textColor = RepartoColors.primaryOrange;
+        break;
+      case 'picking_up':
+      case 'recolectando':
+      case 'en_tienda':
+        bg = RepartoColors.statusPreparingBg;
+        textColor = RepartoColors.statusPreparing;
+        break;
       case 'in_route':
+      case 'transit':
+      case 'en_camino':
       case 'en ruta':
         bg = RepartoColors.statusInRouteBg;
         textColor = RepartoColors.statusInRoute;
         break;
+      case 'arrived':
+      case 'ya_llego':
+      case 'en_destino':
+        bg = const Color(0xFFDCFCE7);
+        textColor = const Color(0xFF15803D);
+        break;
       case 'delivered':
       case 'entregado':
+      case 'entregada':
         bg = RepartoColors.statusDeliveredBg;
         textColor = RepartoColors.statusDelivered;
         break;
@@ -58,10 +79,10 @@ class RepartoBadge extends StatelessWidget {
     final label = customLabel ?? (AppConstants.statusNames[status] ?? status);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(9999),
         border: Border.all(color: textColor.withValues(alpha: 0.25), width: 1),
       ),
       child: Row(

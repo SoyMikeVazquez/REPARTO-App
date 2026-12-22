@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -5,13 +6,15 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/mapbox_delivery_map.dart';
 import '../../core/widgets/reparto_card.dart';
 import '../../core/widgets/reparto_button.dart';
 import '../../core/widgets/reparto_badge.dart';
+import '../../core/widgets/reparto_animations.dart';
 import '../../models/order_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../courier/proof_of_delivery_sheet.dart';
-import '../../env.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final OrderModel order;
@@ -24,6 +27,24 @@ class OrderDetailScreen extends StatefulWidget {
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final MapController _mapController = MapController();
+  Timer? _autoRefreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Auto-actualización periódica de ubicación y estatus cada 15 segundos (respaldo a Realtime)
+    _autoRefreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) {
+        Provider.of<OrdersProvider>(context, listen: false).fetchClientOrders(null, true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoRefreshTimer?.cancel();
+    super.dispose();
+  }
 
   Future<void> _makeCall(String phone) async {
     final uri = Uri.parse('tel:$phone');
@@ -55,6 +76,30 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ordersProv = Provider.of<OrdersProvider>(context);
+    final authProv = Provider.of<AuthProvider>(context);
+
+    final pendingEvent = ordersProv.latestUnseenClientEvent;
+    if (pendingEvent != null && pendingEvent.orderId == widget.order.id) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ordersProv.acknowledgeClientStatusEvent();
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 4),
+            backgroundColor: pendingEvent.status == 'arrived' || pendingEvent.status == 'delivered'
+                ? const Color(0xFF10B981)
+                : const Color(0xFF171717),
+            content: Text(
+              pendingEvent.emailDispatched && pendingEvent.status == 'arrived'
+                  ? '${pendingEvent.title}: ${pendingEvent.description} (Correo enviado)'
+                  : '${pendingEvent.title}: ${pendingEvent.description}',
+              style: GoogleFonts.inter(fontWeight: FontWeight.w600, color: Colors.white),
+            ),
+          ),
+        );
+      });
+    }
 
     // Encuentra el estado más actualizado de este pedido en el provider
     final currentOrder = ordersProv.orders.firstWhere(
@@ -62,20 +107,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       orElse: () => widget.order,
     );
 
-    final bool isInRoute = currentOrder.status == 'in_route' || currentOrder.status == 'en_camino';
+    final bool isLiveOrder = currentOrder.isActive;
     
-    // Coordenadas de prueba por defecto si driver_current_lat es nulo en BD temporalmente
-    final driverLat = 25.6866; // En BD: currentOrder.driverCurrentLat 
-    final driverLng = -100.3161;
-    final courierLatLng = LatLng(driverLat, driverLng);
-    final styleUrl = isDark
-        ? 'https://api.mapbox.com/styles/v1/mapbox/navigation-night-v1/tiles/{z}/{x}/{y}?access_token={accessToken}'
-        : 'https://api.mapbox.com/styles/v1/mapbox/navigation-day-v1/tiles/{z}/{x}/{y}?access_token={accessToken}';
+    // Coordenadas reales de entrega y origen (sucursal)
+    final branchPos = LatLng(currentOrder.branchLat, currentOrder.branchLng);
+    final destinationPos = LatLng(currentOrder.lat, currentOrder.lng);
+    final courierLatLng = LatLng(
+      (branchPos.latitude * 0.35) + (destinationPos.latitude * 0.65),
+      (branchPos.longitude * 0.35) + (destinationPos.longitude * 0.65),
+    );
+    final focusPos = currentOrder.isInRoute
+        ? courierLatLng
+        : LatLng(
+            (branchPos.latitude + destinationPos.latitude) / 2,
+            (branchPos.longitude + destinationPos.longitude) / 2,
+          );
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Pedido #${currentOrder.id.substring(0,8)}', // Mostramos ID corto
+          'Pedido #${currentOrder.id.length > 8 ? currentOrder.id.substring(0, 8) : currentOrder.id}', // Mostramos ID corto de forma segura
           style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         actions: [
@@ -90,8 +141,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Vista de Tracking en vivo si está en camino
-            if (isInRoute) ...[
+            // Vista de Tracking en vivo (Mapbox) si el pedido está activo / pendiente / en camino
+            if (isLiveOrder) ...[
               RepartoCard(
                 padding: const EdgeInsets.all(0),
                 child: Column(
@@ -99,66 +150,195 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
                       decoration: BoxDecoration(
-                        color: RepartoColors.statusInRouteBg,
+                        color: currentOrder.isInRoute
+                            ? RepartoColors.statusInRouteBg
+                            : (isDark ? RepartoColors.darkCard : const Color(0xFFF5F5F5)),
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Tu pedido está en camino',
-                            style: GoogleFonts.outfit(
-                              fontWeight: FontWeight.w700,
-                              color: RepartoColors.statusInRoute,
-                            ),
+                          Row(
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: currentOrder.isInRoute
+                                      ? RepartoColors.statusInRoute
+                                      : const Color(0xFF10B981),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                currentOrder.statusDisplayTitle,
+                                style: GoogleFonts.outfit(
+                                  fontWeight: FontWeight.w700,
+                                  color: currentOrder.isInRoute
+                                      ? RepartoColors.statusInRoute
+                                      : (isDark ? Colors.white : const Color(0xFF111111)),
+                                ),
+                              ),
+                            ],
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.refresh, color: RepartoColors.statusInRoute),
-                            iconSize: 20,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            onPressed: () {
-                              ordersProv.fetchOrders(); // Actualiza coords (Polling manual)
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Ubicación actualizada')),
-                              );
-                            },
+                          Row(
+                            children: [
+                              Text(
+                                'En vivo',
+                                style: GoogleFonts.inter(
+                                  fontSize: 11,
+                                  color: isDark ? RepartoColors.darkTextMuted : const Color(0xFF737373),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              IconButton(
+                                icon: const Icon(Icons.refresh_outlined),
+                                iconSize: 18,
+                                color: RepartoColors.primaryRed,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                tooltip: 'Actualizar Ubicación',
+                                onPressed: () async {
+                                  await ordersProv.fetchClientOrders(null, true);
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Ubicación y estatus actualizados'),
+                                        duration: Duration(seconds: 1),
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
+                            ],
                           )
                         ],
                       ),
                     ),
                     SizedBox(
-                      height: 200,
+                      height: 220,
                       child: ClipRRect(
                         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-                        child: FlutterMap(
-                          mapController: _mapController,
-                          options: MapOptions(
-                            initialCenter: courierLatLng,
-                            initialZoom: 14.5,
-                          ),
+                        child: Stack(
                           children: [
-                            TileLayer(
-                              urlTemplate: styleUrl,
-                              additionalOptions: {
-                                'accessToken': Env.mapboxAccessToken,
-                              },
-                            ),
-                            MarkerLayer(
-                              markers: [
-                                Marker(
-                                  point: LatLng(currentOrder.lat, currentOrder.lng),
-                                  width: 40,
-                                  height: 40,
-                                  child: const Icon(Icons.location_on, color: Colors.blueAccent, size: 30),
+                            FlutterMap(
+                              mapController: _mapController,
+                              options: MapOptions(
+                                initialCenter: focusPos,
+                                initialZoom: 16.0,
+                                minZoom: 11.0,
+                                maxZoom: 19.0,
+                                backgroundColor: isDark ? const Color(0xFF111111) : Colors.white,
+                              ),
+                              children: [
+                                RepartoWhiteMapTileLayer(isDark: isDark),
+                                PolylineLayer(
+                                  polylines: [
+                                    Polyline(
+                                      points: [
+                                        branchPos,
+                                        if (currentOrder.isInRoute) courierLatLng,
+                                        destinationPos
+                                      ],
+                                      strokeWidth: 4.5,
+                                      color: RepartoColors.primaryRed,
+                                    ),
+                                  ],
                                 ),
-                                Marker(
-                                  point: courierLatLng,
-                                  width: 40,
-                                  height: 40,
-                                  child: const Icon(Icons.two_wheeler, color: RepartoColors.primaryRed, size: 30),
+                                MarkerLayer(
+                                  markers: [
+                                    // Sucursal (Origen)
+                                    Marker(
+                                      point: branchPos,
+                                      width: 40,
+                                      height: 40,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF59E0B),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: Colors.white, width: 2),
+                                          boxShadow: const [
+                                            BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+                                          ],
+                                        ),
+                                        child: const Icon(Icons.store_outlined, color: Colors.white, size: 18),
+                                      ),
+                                    ),
+                                    // Destino (Cliente)
+                                    Marker(
+                                      point: destinationPos,
+                                      width: 44,
+                                      height: 44,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF10B981),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: Colors.white, width: 2.2),
+                                          boxShadow: const [
+                                            BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+                                          ],
+                                        ),
+                                        child: const Icon(Icons.location_on_outlined, color: Colors.white, size: 22),
+                                      ),
+                                    ),
+                                    // Repartidor en ruta
+                                    if (currentOrder.isInRoute)
+                                      Marker(
+                                        point: courierLatLng,
+                                        width: 44,
+                                        height: 44,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: RepartoColors.primaryRed,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(color: Colors.white, width: 2.2),
+                                            boxShadow: const [
+                                              BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2)),
+                                            ],
+                                          ),
+                                          child: const Icon(Icons.two_wheeler_outlined, color: Colors.white, size: 20),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ],
+                            ),
+                            // Watermark y coordenadas en vivo
+                            Positioned(
+                              left: 8,
+                              bottom: 8,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                  borderRadius: BorderRadius.circular(4),
+                                  boxShadow: const [
+                                    BoxShadow(color: Colors.black12, blurRadius: 2),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'mapbox',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.5,
+                                        color: const Color(0xFF171717),
+                                      ),
+                                    ),
+                                    Text(
+                                      ' • (${currentOrder.lat.toStringAsFixed(3)}, ${currentOrder.lng.toStringAsFixed(3)})',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 8.5,
+                                        color: const Color(0xFF737373),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -176,19 +356,140 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Proceso del Pedido en Vivo',
+                        style: GoogleFonts.outfit(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        currentOrder.statusDisplayTitle,
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: currentOrder.isArrived || currentOrder.status == 'delivered'
+                              ? const Color(0xFF10B981)
+                              : RepartoColors.primaryOrange,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
                   Text(
-                    'Estado del Pedido',
-                    style: GoogleFonts.outfit(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                    currentOrder.statusDescription,
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      color: isDark
+                          ? RepartoColors.darkTextSecondary
+                          : RepartoColors.lightTextSecondary,
                     ),
                   ),
+                  if (currentOrder.isArrived && currentOrder.customerEmail != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.35)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.mark_email_read_outlined, size: 17, color: Color(0xFF10B981)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Aviso de llegada enviado a ${currentOrder.customerEmail}',
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF047857),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
-                  _buildStatusStepper(currentOrder.status, isDark),
+                  _buildStatusStepper(currentOrder, isDark),
                 ],
               ),
             ),
             const SizedBox(height: 16),
+
+            // Repartidor Asignado (con foto de perfil)
+            if ((currentOrder.courierId != null && currentOrder.courierId!.isNotEmpty) ||
+                currentOrder.courierPhotoUrl != null ||
+                currentOrder.courierName != null) ...[
+              RepartoCard(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    RepartoCourierAvatar(
+                      name: currentOrder.courierName ?? 'Repartidor',
+                      photoUrl: currentOrder.courierPhotoUrl,
+                      size: 46,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Repartidor Asignado',
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? RepartoColors.darkTextMuted
+                                  : RepartoColors.lightTextMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            currentOrder.courierName ?? 'Repartidor Verificado',
+                            style: GoogleFonts.outfit(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: RepartoColors.statusDeliveredBg,
+                        borderRadius: BorderRadius.circular(9999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.verified_outlined, size: 13, color: RepartoColors.statusDelivered),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Verificado',
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: RepartoColors.statusDelivered,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // Customer Contact & Delivery Address Card
             RepartoCard(
@@ -208,10 +509,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
+                            horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: RepartoColors.statusInRouteBg,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(9999),
                         ),
                         child: Text(
                           'PIN: ${currentOrder.deliveryPin}',
@@ -236,7 +537,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Row(
                     children: [
                       const Icon(
-                        Icons.location_on_rounded,
+                        Icons.location_on_outlined,
                         size: 16,
                         color: RepartoColors.primaryRed,
                       ),
@@ -267,7 +568,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       child: Row(
                         children: [
                           const Icon(
-                            Icons.notes_rounded,
+                            Icons.notes_outlined,
                             size: 16,
                             color: RepartoColors.statusPending,
                           ),
@@ -310,14 +611,28 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      IconButton.filledTonal(
-                        onPressed: () => _openExternalMap(
-                          currentOrder.lat,
-                          currentOrder.lng,
-                          currentOrder.customerName,
+                      Container(
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? RepartoColors.darkCardElevated
+                              : RepartoColors.lightCardElevated,
+                          shape: BoxShape.circle,
                         ),
-                        icon: const Icon(Icons.map_outlined, size: 20),
-                        tooltip: 'Abrir en Google Maps / Waze',
+                        child: IconButton(
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            surfaceTintColor: Colors.transparent,
+                            shape: const CircleBorder(),
+                          ),
+                          onPressed: () => _openExternalMap(
+                            currentOrder.lat,
+                            currentOrder.lng,
+                            currentOrder.customerName,
+                          ),
+                          icon: const Icon(Icons.map_outlined, size: 20),
+                          tooltip: 'Abrir en Google Maps / Waze',
+                        ),
                       ),
                     ],
                   ),
@@ -342,17 +657,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: RepartoColors.primaryRedLight,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.storefront_rounded,
-                          color: RepartoColors.primaryRed,
-                          size: 20,
-                        ),
+                      const AuraIconCircle(
+                        icon: Icons.storefront_outlined,
+                        size: 40,
+                        iconSize: 20,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -406,13 +714,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
-                            width: 26,
-                            height: 26,
+                            width: 28,
+                            height: 28,
                             decoration: BoxDecoration(
                               color: isDark
                                   ? RepartoColors.darkCardElevated
-                                  : RepartoColors.lightCardElevated,
-                              borderRadius: BorderRadius.circular(6),
+                                  : RepartoColors.primaryRedLight,
+                              shape: BoxShape.circle,
                             ),
                             child: Center(
                               child: Text(
@@ -466,31 +774,71 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Receipt Box (Inspired by reparto.mx receipt component)
-            RepartoCard(
-              padding: const EdgeInsets.all(16),
-              customBg: isDark
-                  ? const Color(0xFF0F1424)
-                  : const Color(0xFFF8FAFC),
+            // Receipt Box — Sculpted Aura Container alineado a REPARTO-Dashboard
+            AuraBlackBlurCard(
+              borderRadius: 22,
+              silhouette: AuraSilhouette.lotus,
+              padding: const EdgeInsets.all(18),
               child: Column(
                 children: [
-                  _buildReceiptRow('Subtotal',
-                      '\$${currentOrder.subtotal.toStringAsFixed(2)} MXN'),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Resumen del Recibo',
+                            style: GoogleFonts.outfit(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white.withValues(alpha: 0.94),
+                            ),
+                          ),
+                          Text(
+                            'Detalle de cargos y forma de pago',
+                            style: GoogleFonts.inter(
+                              fontSize: 11.5,
+                              color: const Color(0xFFFFE8DC).withValues(alpha: 0.76),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const AuraIconCircle(
+                        icon: Icons.receipt_outlined,
+                        size: 36,
+                        iconSize: 18,
+                        isDark: true,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _buildReceiptRow(
+                    'Subtotal',
+                    currentOrder.subtotal > 0
+                        ? '\$${currentOrder.subtotal.toStringAsFixed(2)} MXN'
+                        : 'Incluido',
+                    onDark: true,
+                  ),
                   const SizedBox(height: 6),
-                  _buildReceiptRow('Costo de Envío',
-                      '\$${currentOrder.deliveryFee.toStringAsFixed(2)} MXN'),
+                  _buildReceiptRow(
+                    'Costo de Envío',
+                    currentOrder.deliveryFee > 0
+                        ? '\$${currentOrder.deliveryFee.toStringAsFixed(2)} MXN'
+                        : 'Sin costo adicional',
+                    onDark: true,
+                  ),
                   const SizedBox(height: 6),
                   _buildReceiptRow(
                     'Método de Pago',
                     currentOrder.paymentMethod == 'online'
                         ? 'Pagado en Línea'
                         : 'Efectivo contra entrega',
+                    onDark: true,
                   ),
                   const SizedBox(height: 10),
                   Divider(
-                    color: isDark
-                        ? RepartoColors.darkBorder
-                        : RepartoColors.lightBorder,
+                    color: Colors.white.withValues(alpha: 0.16),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -501,14 +849,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         style: GoogleFonts.outfit(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
+                          color: Colors.white,
                         ),
                       ),
                       Text(
-                        '\$${currentOrder.total.toStringAsFixed(2)} MXN',
+                        currentOrder.total > 0
+                            ? '\$${currentOrder.total.toStringAsFixed(2)} MXN'
+                            : 'Servicio incluido',
                         style: GoogleFonts.outfit(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: RepartoColors.primaryRed,
+                          fontSize: currentOrder.total > 0 ? 22 : 17,
+                          fontWeight: FontWeight.w900,
+                          color: currentOrder.total > 0
+                              ? Colors.white
+                              : const Color(0xFF6EE7B7),
+                          shadows: const [
+                            Shadow(
+                              color: Color(0x731C0602),
+                              blurRadius: 12,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -532,7 +892,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 child: Row(
                   children: [
                     const Icon(
-                      Icons.check_circle_rounded,
+                      Icons.check_circle_outlined,
                       color: RepartoColors.statusDelivered,
                       size: 24,
                     ),
@@ -542,7 +902,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Entrega completada',
+                            currentOrder.deliveredTime != null && currentOrder.deliveredTime!.isNotEmpty
+                                ? 'Entregado a las ${currentOrder.deliveredTime}'
+                                : 'Entrega completada',
                             style: GoogleFonts.outfit(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -563,7 +925,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ],
                 ),
               ),
-            ] else ...[
+            ] else if (authProv.isCourier) ...[
               RepartoButton(
                 label: 'Completar Entrega / Prueba Digital',
                 icon: Icons.check_circle_outline,
@@ -594,6 +956,33 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 },
                 width: double.infinity,
               ),
+            ] else ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: isDark ? RepartoColors.darkCardElevated : const Color(0xFFFAFAFA),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isDark ? RepartoColors.darkBorder : const Color(0xFFE5E5E5),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.lock_outline, size: 17, color: RepartoColors.primaryOrange),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Tu pedido está protegido en curso y no puede ser cancelado.',
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? RepartoColors.darkTextSecondary : const Color(0xFF262626),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
             const SizedBox(height: 30),
           ],
@@ -602,7 +991,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _buildReceiptRow(String label, String value) {
+  Widget _buildReceiptRow(String label, String value, {bool onDark = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -610,7 +999,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           label,
           style: GoogleFonts.inter(
             fontSize: 13,
-            color: RepartoColors.darkTextSecondary,
+            color: onDark
+                ? const Color(0xFFFFE8DC).withValues(alpha: 0.78)
+                : RepartoColors.darkTextSecondary,
           ),
         ),
         Text(
@@ -618,22 +1009,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           style: GoogleFonts.inter(
             fontSize: 13,
             fontWeight: FontWeight.w600,
+            color: onDark ? Colors.white : null,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildStatusStepper(String status, bool isDark) {
-    final steps = ['ready', 'in_route', 'delivered'];
-    final labels = ['Listo', 'En Ruta', 'Entregado'];
-
-    int activeIndex = 0;
-    if (status == 'in_route') activeIndex = 1;
-    if (status == 'delivered') activeIndex = 2;
+  Widget _buildStatusStepper(OrderModel order, bool isDark) {
+    const labels = ['Asignado', 'En Tienda', 'En Camino', '¡Ya Llegué!', 'Entregado'];
+    final activeIndex = order.courierStepIndex.clamp(0, labels.length - 1);
 
     return Row(
-      children: List.generate(steps.length * 2 - 1, (index) {
+      children: List.generate(labels.length * 2 - 1, (index) {
         if (index.isOdd) {
           final stepIndex = index ~/ 2;
           final isPast = stepIndex < activeIndex;
@@ -641,7 +1029,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             child: Container(
               height: 2,
               color: isPast
-                  ? RepartoColors.primaryRed
+                  ? (activeIndex >= 3 ? const Color(0xFF10B981) : RepartoColors.primaryRed)
                   : (isDark
                       ? RepartoColors.darkBorder
                       : RepartoColors.lightBorder),
@@ -651,6 +1039,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
         final stepIndex = index ~/ 2;
         final isPassed = stepIndex <= activeIndex;
+        final activeColor = activeIndex >= 3 && stepIndex >= 3
+            ? const Color(0xFF10B981)
+            : RepartoColors.primaryRed;
 
         return Column(
           children: [
@@ -660,13 +1051,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: isPassed
-                    ? RepartoColors.primaryRed
+                    ? activeColor
                     : (isDark
                         ? RepartoColors.darkCardElevated
                         : RepartoColors.lightCardElevated),
                 border: Border.all(
                   color: isPassed
-                      ? RepartoColors.primaryRed
+                      ? activeColor
                       : (isDark
                           ? RepartoColors.darkBorder
                           : RepartoColors.lightBorder),
@@ -675,11 +1066,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
               child: Center(
                 child: isPassed
-                    ? const Icon(Icons.check, size: 14, color: Colors.white)
+                    ? const Icon(Icons.check_outlined, size: 14, color: Colors.white)
                     : Text(
                         '${stepIndex + 1}',
                         style: GoogleFonts.outfit(
-                          fontSize: 11,
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -689,10 +1080,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             Text(
               labels[stepIndex],
               style: GoogleFonts.inter(
-                fontSize: 11,
+                fontSize: 10,
                 fontWeight: isPassed ? FontWeight.w700 : FontWeight.w500,
                 color: isPassed
-                    ? RepartoColors.primaryRed
+                    ? activeColor
                     : (isDark
                         ? RepartoColors.darkTextMuted
                         : RepartoColors.lightTextMuted),

@@ -47,22 +47,22 @@ class _CourierMainScreenState extends State<CourierMainScreen> {
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.map_outlined),
-            activeIcon: Icon(Icons.map),
+            activeIcon: Icon(Icons.map_outlined),
             label: 'Mapa',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.history_outlined),
-            activeIcon: Icon(Icons.history),
+            activeIcon: Icon(Icons.history_outlined),
             label: 'Historial',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.account_balance_wallet_outlined),
-            activeIcon: Icon(Icons.account_balance_wallet),
+            activeIcon: Icon(Icons.account_balance_wallet_outlined),
             label: 'Finanzas',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
+            activeIcon: Icon(Icons.person_outline),
             label: 'Perfil',
           ),
         ],

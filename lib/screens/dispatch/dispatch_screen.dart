@@ -59,8 +59,12 @@ class DispatchScreen extends StatelessWidget {
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
-                      value: dispatchProv.selectedBranchId,
-                      icon: const Icon(Icons.keyboard_arrow_down, size: 18),
+                      value: dispatchProv.branches.any(
+                              (b) => b.id == dispatchProv.selectedBranchId)
+                          ? dispatchProv.selectedBranchId
+                          : null,
+                      hint: const Text('Sucursal'),
+                      icon: const Icon(Icons.keyboard_arrow_down_outlined, size: 18),
                       dropdownColor: isDark
                           ? RepartoColors.darkCard
                           : RepartoColors.lightCard,
@@ -99,7 +103,7 @@ class DispatchScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
-                      Icons.electric_moped_rounded,
+                      Icons.electric_moped_outlined,
                       color: RepartoColors.primaryRed,
                       size: 26,
                     ),
@@ -224,7 +228,7 @@ class DispatchScreen extends StatelessWidget {
                             ),
                             RepartoButton(
                               label: 'Asignar a Flota',
-                              icon: Icons.send_rounded,
+                              icon: Icons.send_outlined,
                               height: 36,
                               onPressed: () {
                                 _showAssignCourierDialog(
@@ -268,8 +272,8 @@ class DispatchScreen extends StatelessWidget {
                             : RepartoColors.darkBorder,
                         child: Icon(
                           courier.vehicleType.contains('Bicicleta')
-                              ? Icons.pedal_bike_rounded
-                              : Icons.two_wheeler_rounded,
+                              ? Icons.pedal_bike_outlined
+                              : Icons.two_wheeler_outlined,
                           color: courier.isOnline
                               ? RepartoColors.statusDelivered
                               : RepartoColors.darkTextMuted,

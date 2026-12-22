@@ -72,7 +72,7 @@ class _ActiveRouteScreenState extends State<ActiveRouteScreen> {
         actions: [
           IconButton(
             tooltip: 'Simular Avance GPS',
-            icon: const Icon(Icons.speed_rounded, size: 20),
+            icon: const Icon(Icons.speed_outlined, size: 20),
             onPressed: () {
               // Simulamos el movimiento para propósitos visuales / de desarrollo
               routeProv.simulateGpsStep(orderId: targetOrder?.id);
@@ -106,8 +106,8 @@ class _ActiveRouteScreenState extends State<ActiveRouteScreen> {
                       width: 40,
                       height: 40,
                       child: const Icon(
-                        Icons.location_on, 
-                        color: Colors.blueAccent, 
+                        Icons.location_on_outlined, 
+                        color: RepartoColors.statusDelivered, 
                         size: 40
                       ),
                     ),
@@ -130,7 +130,7 @@ class _ActiveRouteScreenState extends State<ActiveRouteScreen> {
                           )
                         ],
                       ),
-                      child: const Icon(Icons.two_wheeler, color: Colors.white, size: 24),
+                      child: const Icon(Icons.two_wheeler_outlined, color: Colors.white, size: 24),
                     ),
                   ),
                 ],
@@ -155,7 +155,7 @@ class _ActiveRouteScreenState extends State<ActiveRouteScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
-                      Icons.turn_right_rounded,
+                      Icons.turn_right_outlined,
                       color: Colors.white,
                       size: 24,
                     ),
@@ -206,7 +206,7 @@ class _ActiveRouteScreenState extends State<ActiveRouteScreen> {
               },
               backgroundColor: RepartoColors.darkCardElevated,
               foregroundColor: RepartoColors.primaryRed,
-              child: const Icon(Icons.my_location),
+              child: const Icon(Icons.my_location_outlined),
             ),
           ),
 
@@ -229,7 +229,7 @@ class _ActiveRouteScreenState extends State<ActiveRouteScreen> {
                               : Colors.grey[200],
                           radius: 20,
                           child: Icon(
-                            Icons.person,
+                            Icons.person_outline,
                             color: isDark ? Colors.white : Colors.black,
                           ),
                         ),
@@ -260,7 +260,7 @@ class _ActiveRouteScreenState extends State<ActiveRouteScreen> {
                           onPressed: () {
                              // Acción para llamar o WhatsApp
                           },
-                          icon: const Icon(Icons.phone, color: RepartoColors.primaryRed),
+                          icon: const Icon(Icons.phone_outlined, color: RepartoColors.primaryRed),
                         ),
                       ],
                     ),

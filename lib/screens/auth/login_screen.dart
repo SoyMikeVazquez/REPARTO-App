@@ -141,10 +141,16 @@ class _LoginScreenState extends State<LoginScreen> {
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
                 labelText: 'Correo Electrónico',
-                prefixIcon: const Icon(Icons.alternate_email_rounded,
+                prefixIcon: const Icon(Icons.alternate_email_outlined,
                     color: RepartoColors.primaryRed),
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(9999)),
+                enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(9999),
+                    borderSide: const BorderSide(color: RepartoColors.lightBorder)),
+                focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(9999),
+                    borderSide: const BorderSide(color: RepartoColors.primaryRed, width: 1.5)),
               ),
             ),
           ],
@@ -155,38 +161,46 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Text('Cancelar',
                 style: GoogleFonts.inter(color: Colors.grey.shade600)),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              final mail = resetEmailController.text.trim();
-              if (mail.isEmpty) return;
-              Navigator.pop(ctx);
-              try {
-                final auth =
-                    Provider.of<AuthProvider>(context, listen: false);
-                await auth.sendPasswordReset(mail);
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                          'Enlace enviado. Revisa tu bandeja de entrada.'),
-                      backgroundColor: Color(0xFF10B981),
-                    ),
-                  );
-                }
-              } catch (e) {
-                if (mounted) {
-                  AuthErrorHelper.showErrorPopup(context, e);
-                }
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: RepartoColors.primaryRed,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+          Container(
+            decoration: BoxDecoration(
+              color: RepartoColors.primaryRed,
+              borderRadius: BorderRadius.circular(9999),
             ),
-            child: Text('Enviar enlace',
-                style: GoogleFonts.inter(
-                    color: Colors.white, fontWeight: FontWeight.w600)),
+            child: ElevatedButton(
+              onPressed: () async {
+                final mail = resetEmailController.text.trim();
+                if (mail.isEmpty) return;
+                Navigator.pop(ctx);
+                try {
+                  final auth =
+                      Provider.of<AuthProvider>(context, listen: false);
+                  await auth.sendPasswordReset(mail);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                            'Enlace enviado. Revisa tu bandeja de entrada.'),
+                        backgroundColor: Color(0xFF10B981),
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    AuthErrorHelper.showErrorPopup(context, e);
+                  }
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                shape: const StadiumBorder(),
+              ),
+              child: Text('Enviar enlace',
+                  style: GoogleFonts.inter(
+                      color: Colors.white, fontWeight: FontWeight.w600)),
+            ),
           ),
         ],
       ),
@@ -231,9 +245,13 @@ class _LoginScreenState extends State<LoginScreen> {
           final label = isPhoneMode ? 'el celular "+52 $input"' : 'el correo "$input"';
           setState(() {
             _errorMessage =
-                'No se encontraron entregas asociadas a $label. '
-                'Verifica el dato registrado al momento de realizar tu pedido.';
+                'El cliente no existe. No se encontraron pedidos asociados a $label.';
           });
+          AuthErrorHelper.showErrorPopup(
+            context,
+            'El cliente no existe.\n\nNo se encontraron entregas asociadas a $label en Pidelo Seguro. '
+            'Verifica el dato registrado al momento de realizar tu compra.',
+          );
         }
       }
     } catch (e) {
@@ -258,7 +276,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final isCourierTab = _currentTabIndex == 1;
 
     return Scaffold(
-      backgroundColor: isDark ? RepartoColors.darkBg : Colors.white,
+      backgroundColor: isDark ? RepartoColors.darkBg : RepartoColors.lightBg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -284,7 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         letterSpacing: -0.5,
                         color: isDark
                             ? RepartoColors.darkTextPrimary
-                            : const Color(0xFF111827),
+                            : const Color(0xFF111111),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -299,7 +317,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         fontSize: 14,
                         color: isDark
                             ? RepartoColors.darkTextSecondary
-                            : const Color(0xFF6B7280),
+                            : const Color(0xFF737373),
                       ),
                     ),
                     const SizedBox(height: 28),
@@ -331,7 +349,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const Padding(
                               padding: EdgeInsets.only(top: 2),
                               child: Icon(
-                                Icons.error_outline_rounded,
+                                Icons.error_outline,
                                 color: Color(0xFFDC2626),
                                 size: 18,
                               ),
@@ -361,7 +379,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.all(2.0),
                                 child: Icon(
-                                  Icons.close_rounded,
+                                  Icons.close_outlined,
                                   size: 16,
                                   color: isDark
                                       ? const Color(0xFFFCA5A5)
@@ -382,7 +400,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontWeight: FontWeight.w600,
                           color: isDark
                               ? RepartoColors.darkTextPrimary
-                              : const Color(0xFF374151),
+                              : const Color(0xFF404040),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -393,7 +411,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white : const Color(0xFF111827),
+                          color: isDark ? Colors.white : const Color(0xFF111111),
                         ),
                         decoration: InputDecoration(
                           hintText: 'tu-correo@reparto.mx',
@@ -402,36 +420,36 @@ class _LoginScreenState extends State<LoginScreen> {
                             fontSize: 14,
                           ),
                           prefixIcon: const Icon(
-                            Icons.alternate_email_rounded,
+                            Icons.alternate_email_outlined,
                             color: RepartoColors.primaryRed,
                             size: 20,
                           ),
                           filled: true,
                           fillColor: isDark
                               ? RepartoColors.darkCard
-                              : const Color(0xFFF9FAFB),
+                              : Colors.white,
                           contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
+                            horizontal: 20,
                             vertical: 16,
                           ),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(9999),
                             borderSide: BorderSide(
                               color: isDark
                                   ? RepartoColors.darkBorder
-                                  : const Color(0xFFE5E7EB),
+                                  : RepartoColors.lightBorder,
                             ),
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(9999),
                             borderSide: BorderSide(
                               color: isDark
                                   ? RepartoColors.darkBorder
-                                  : const Color(0xFFE5E7EB),
+                                  : RepartoColors.lightBorder,
                             ),
                           ),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(9999),
                             borderSide: const BorderSide(
                               color: RepartoColors.primaryRed,
                               width: 1.8,
@@ -459,7 +477,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontWeight: FontWeight.w600,
                           color: isDark
                               ? RepartoColors.darkTextPrimary
-                              : const Color(0xFF374151),
+                              : const Color(0xFF404040),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -469,7 +487,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white : const Color(0xFF111827),
+                          color: isDark ? Colors.white : const Color(0xFF111111),
                         ),
                         decoration: InputDecoration(
                           hintText: '••••••••',
@@ -478,15 +496,15 @@ class _LoginScreenState extends State<LoginScreen> {
                             fontSize: 16,
                           ),
                           prefixIcon: const Icon(
-                            Icons.lock_outline_rounded,
+                            Icons.lock_outline,
                             color: RepartoColors.primaryRed,
                             size: 20,
                           ),
                           suffixIcon: IconButton(
                             icon: Icon(
                               _obscurePassword
-                                  ? Icons.visibility_off_rounded
-                                  : Icons.visibility_rounded,
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
                               color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
                               size: 20,
                             ),
@@ -499,29 +517,29 @@ class _LoginScreenState extends State<LoginScreen> {
                           filled: true,
                           fillColor: isDark
                               ? RepartoColors.darkCard
-                              : const Color(0xFFF9FAFB),
+                              : Colors.white,
                           contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
+                            horizontal: 20,
                             vertical: 16,
                           ),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(9999),
                             borderSide: BorderSide(
                               color: isDark
                                   ? RepartoColors.darkBorder
-                                  : const Color(0xFFE5E7EB),
+                                  : RepartoColors.lightBorder,
                             ),
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(9999),
                             borderSide: BorderSide(
                               color: isDark
                                   ? RepartoColors.darkBorder
-                                  : const Color(0xFFE5E7EB),
+                                  : RepartoColors.lightBorder,
                             ),
                           ),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(9999),
                             borderSide: const BorderSide(
                               color: RepartoColors.primaryRed,
                               width: 1.8,
@@ -540,66 +558,30 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
 
                       const SizedBox(height: 10),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          InkWell(
-                            onTap: () {
-                              setState(() {
-                                _emailController.text = 'mike.vaz1@hotmail.es';
-                                _errorMessage = '';
-                              });
-                            },
-                            borderRadius: BorderRadius.circular(8),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.check_circle_outline_rounded,
-                                    size: 14,
-                                    color: Color(0xFF10B981),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'mike.vaz1@hotmail.es',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12,
-                                      color: const Color(0xFF059669),
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: InkWell(
+                          onTap: _showForgotPasswordDialog,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                            child: Text(
+                              '¿Olvidaste tu contraseña?',
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                color: RepartoColors.primaryRed,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                          InkWell(
-                            onTap: _showForgotPasswordDialog,
-                            borderRadius: BorderRadius.circular(6),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                              child: Text(
-                                '¿Olvidaste tu contraseña?',
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  color: RepartoColors.primaryRed,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
 
                       const SizedBox(height: 24),
 
                       RepartoButton(
                         label: 'Iniciar Sesión como Repartidor',
-                        icon: Icons.delivery_dining_rounded,
+                        icon: Icons.delivery_dining_outlined,
                         onPressed: _isLoading ? null : _handleCourierLogin,
                         isLoading: _isLoading,
                         width: double.infinity,
@@ -620,7 +602,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 fontWeight: FontWeight.w600,
                                 color: isDark
                                     ? RepartoColors.darkTextPrimary
-                                    : const Color(0xFF374151),
+                                    : const Color(0xFF404040),
                               ),
                             ),
                             Text(
@@ -630,7 +612,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 fontWeight: FontWeight.w600,
                                 color: isDark
                                     ? RepartoColors.darkTextMuted
-                                    : const Color(0xFF9CA3AF),
+                                    : const Color(0xFFA3A3A3),
                               ),
                             ),
                           ],
@@ -647,7 +629,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.2,
-                            color: isDark ? Colors.white : const Color(0xFF111827),
+                            color: isDark ? Colors.white : const Color(0xFF111111),
                           ),
                           decoration: InputDecoration(
                             counterText: '',
@@ -665,7 +647,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   right: BorderSide(
                                     color: isDark
                                         ? RepartoColors.darkBorder
-                                        : const Color(0xFFE5E7EB),
+                                        : const Color(0xFFE5E5E5),
                                     width: 1.4,
                                   ),
                                 ),
@@ -680,7 +662,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     style: GoogleFonts.outfit(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
-                                      color: isDark ? Colors.white : const Color(0xFF111827),
+                                      color: isDark ? Colors.white : const Color(0xFF111111),
                                     ),
                                   ),
                                 ],
@@ -689,29 +671,29 @@ class _LoginScreenState extends State<LoginScreen> {
                             filled: true,
                             fillColor: isDark
                                 ? RepartoColors.darkCard
-                                : const Color(0xFFF9FAFB),
+                                : Colors.white,
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
+                              horizontal: 20,
                               vertical: 16,
                             ),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(9999),
                               borderSide: BorderSide(
                                 color: isDark
                                     ? RepartoColors.darkBorder
-                                    : const Color(0xFFE5E7EB),
+                                    : RepartoColors.lightBorder,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(9999),
                               borderSide: BorderSide(
                                 color: isDark
                                     ? RepartoColors.darkBorder
-                                    : const Color(0xFFE5E7EB),
+                                    : RepartoColors.lightBorder,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(9999),
                               borderSide: const BorderSide(
                                 color: RepartoColors.primaryRed,
                                 width: 1.8,
@@ -735,7 +717,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             fontWeight: FontWeight.w600,
                             color: isDark
                                 ? RepartoColors.darkTextPrimary
-                                : const Color(0xFF374151),
+                                : const Color(0xFF404040),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -745,7 +727,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: GoogleFonts.inter(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : const Color(0xFF111827),
+                            color: isDark ? Colors.white : const Color(0xFF111111),
                           ),
                           decoration: InputDecoration(
                             hintText: 'cliente@correo.com',
@@ -754,36 +736,36 @@ class _LoginScreenState extends State<LoginScreen> {
                               fontSize: 15,
                             ),
                             prefixIcon: const Icon(
-                              Icons.alternate_email_rounded,
+                              Icons.alternate_email_outlined,
                               color: RepartoColors.primaryRed,
                               size: 20,
                             ),
                             filled: true,
                             fillColor: isDark
                                 ? RepartoColors.darkCard
-                                : const Color(0xFFF9FAFB),
+                                : Colors.white,
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
+                              horizontal: 20,
                               vertical: 16,
                             ),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(9999),
                               borderSide: BorderSide(
                                 color: isDark
                                     ? RepartoColors.darkBorder
-                                    : const Color(0xFFE5E7EB),
+                                    : RepartoColors.lightBorder,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(9999),
                               borderSide: BorderSide(
                                 color: isDark
                                     ? RepartoColors.darkBorder
-                                    : const Color(0xFFE5E7EB),
+                                    : RepartoColors.lightBorder,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(9999),
                               borderSide: const BorderSide(
                                 color: RepartoColors.primaryRed,
                                 width: 1.8,
@@ -801,7 +783,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 24),
                       RepartoButton(
                         label: 'Consultar Mis Pedidos',
-                        icon: Icons.receipt_long_rounded,
+                        icon: Icons.receipt_long_outlined,
                         onPressed: _isLoading ? null : _handleClientLogin,
                         isLoading: _isLoading,
                         width: double.infinity,
@@ -816,7 +798,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Divider(
                               color: isDark
                                   ? RepartoColors.darkBorder
-                                  : const Color(0xFFE5E7EB),
+                                  : const Color(0xFFE5E5E5),
                             ),
                           ),
                           Padding(
@@ -830,7 +812,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 fontWeight: FontWeight.w500,
                                 color: isDark
                                     ? RepartoColors.darkTextMuted
-                                    : const Color(0xFF9CA3AF),
+                                    : const Color(0xFFA3A3A3),
                               ),
                             ),
                           ),
@@ -838,38 +820,44 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Divider(
                               color: isDark
                                   ? RepartoColors.darkBorder
-                                  : const Color(0xFFE5E7EB),
+                                  : const Color(0xFFE5E5E5),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 16),
-                      OutlinedButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const CourierRegistrationScreen(),
-                            ),
-                          );
-                        },
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(
-                            color: RepartoColors.primaryRed,
-                            width: 1.2,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          backgroundColor: Colors.transparent,
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(9999),
                         ),
-                        child: Text(
-                          'Solicitar Registro como Repartidor',
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                            color: RepartoColors.primaryRed,
+                        child: OutlinedButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const CourierRegistrationScreen(),
+                              ),
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(
+                              color: RepartoColors.primaryRed,
+                              width: 1.4,
+                            ),
+                            shape: const StadiumBorder(),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            surfaceTintColor: Colors.transparent,
+                          ),
+                          child: Text(
+                            'Solicitar Registro como Repartidor',
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              color: RepartoColors.primaryRed,
+                            ),
                           ),
                         ),
                       ),
@@ -889,10 +877,10 @@ class _LoginScreenState extends State<LoginScreen> {
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? RepartoColors.darkCard : const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(12),
+        color: isDark ? RepartoColors.darkCard : RepartoColors.lightCardElevated,
+        borderRadius: BorderRadius.circular(9999),
         border: Border.all(
-          color: isDark ? RepartoColors.darkBorder : const Color(0xFFE5E7EB),
+          color: isDark ? RepartoColors.darkBorder : RepartoColors.lightBorder,
           width: 1,
         ),
       ),
@@ -902,7 +890,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Expanded(
             child: _buildTabPill(
               title: 'Celular (+52)',
-              icon: Icons.phone_android_rounded,
+              icon: Icons.phone_android_outlined,
               isSelected: _clientInputMode == 0,
               onTap: () {
                 if (_clientInputMode != 0) {
@@ -919,7 +907,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Expanded(
             child: _buildTabPill(
               title: 'Correo',
-              icon: Icons.alternate_email_rounded,
+              icon: Icons.alternate_email_outlined,
               isSelected: _clientInputMode == 1,
               onTap: () {
                 if (_clientInputMode != 1) {
@@ -937,15 +925,15 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  /// Segmented Control blanco estilo Estpay con dos pestañas: Cliente y Repartidor
+  /// Segmented Control estilo REPARTO-Dashboard con máximo border radius
   Widget _buildSegmentedTabs(bool isDark) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? RepartoColors.darkCard : const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(14),
+        color: isDark ? RepartoColors.darkCard : RepartoColors.lightCardElevated,
+        borderRadius: BorderRadius.circular(9999),
         border: Border.all(
-          color: isDark ? RepartoColors.darkBorder : const Color(0xFFE5E7EB),
+          color: isDark ? RepartoColors.darkBorder : RepartoColors.lightBorder,
           width: 1,
         ),
       ),
@@ -955,7 +943,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Expanded(
             child: _buildTabPill(
               title: 'Cliente',
-              icon: Icons.person_outline_rounded,
+              icon: Icons.person_outline,
               isSelected: _currentTabIndex == 0,
               onTap: () => _switchTab(0),
               isDark: isDark,
@@ -965,7 +953,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Expanded(
             child: _buildTabPill(
               title: 'Repartidor',
-              icon: Icons.two_wheeler_rounded,
+              icon: Icons.two_wheeler_outlined,
               isSelected: _currentTabIndex == 1,
               onTap: () => _switchTab(1),
               isDark: isDark,
@@ -989,18 +977,18 @@ class _LoginScreenState extends State<LoginScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isDark ? const Color(0xFF1E293B) : Colors.white)
+              ? (isDark ? const Color(0xFF171717) : RepartoColors.slateInk)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(9999),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
+                    color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.14),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
                   ),
                 ]
               : null,
@@ -1014,10 +1002,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 icon,
                 size: 18,
                 color: isSelected
-                    ? RepartoColors.primaryRed
+                    ? const Color(0xFFFF7438)
                     : (isDark
                         ? RepartoColors.darkTextMuted
-                        : const Color(0xFF6B7280)),
+                        : const Color(0xFF737373)),
               ),
               const SizedBox(width: 8),
               Text(
@@ -1026,10 +1014,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   fontSize: 14,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   color: isSelected
-                      ? (isDark ? Colors.white : const Color(0xFF111827))
+                      ? Colors.white
                       : (isDark
                           ? RepartoColors.darkTextMuted
-                          : const Color(0xFF6B7280)),
+                          : const Color(0xFF737373)),
                 ),
               ),
             ],

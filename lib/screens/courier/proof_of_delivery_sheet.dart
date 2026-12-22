@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/reparto_button.dart';
+import '../../core/widgets/reparto_card.dart';
 import '../../models/order_model.dart';
 
 class ProofOfDeliverySheet extends StatefulWidget {
@@ -97,17 +98,11 @@ class _ProofOfDeliverySheetState extends State<ProofOfDeliverySheet> {
 
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: RepartoColors.statusDeliveredBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.verified_outlined,
-                    color: RepartoColors.statusDelivered,
-                    size: 24,
-                  ),
+                const AuraIconCircle(
+                  icon: Icons.verified_outlined,
+                  size: 44,
+                  iconSize: 22,
+                  customColor: RepartoColors.statusDelivered,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -268,12 +263,16 @@ class _ProofOfDeliverySheetState extends State<ProofOfDeliverySheet> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: const StadiumBorder(),
+                    ),
                     onPressed: () {
                       setState(() => _photoTaken = !_photoTaken);
                     },
                     icon: Icon(
                       _photoTaken
-                          ? Icons.check_circle_rounded
+                          ? Icons.check_circle_outlined
                           : Icons.camera_alt_outlined,
                       color: _photoTaken
                           ? RepartoColors.statusDelivered

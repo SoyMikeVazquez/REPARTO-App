@@ -65,14 +65,18 @@ class ApiService {
     return MockData.mockOrders;
   }
 
-  /// Actualiza el estado de un pedido (sincroniza en Supabase)
+  /// Actualiza el estado de un pedido (sincroniza en Supabase). Bloquea cancelaciones.
   Future<bool> updateOrderStatus(String orderId, String newStatus) async {
+    final lower = newStatus.toLowerCase().trim();
+    if (lower == 'canceled' || lower == 'cancelled' || lower == 'cancelado' || lower == 'cancelada') {
+      return false;
+    }
+
     try {
-      String dbStatus = newStatus;
-      if (newStatus == 'pending') dbStatus = 'creada';
-      if (newStatus == 'in_route') dbStatus = 'en_camino';
-      if (newStatus == 'delivered') dbStatus = 'entregada';
-      if (newStatus == 'canceled') dbStatus = 'cancelada';
+      String dbStatus = lower;
+      if (lower == 'pending') dbStatus = 'creada';
+      if (lower == 'in_route') dbStatus = 'en_camino';
+      if (lower == 'delivered') dbStatus = 'entregada';
 
       final supabaseUrl = Uri.parse(
         '${AppConstants.supabaseUrl}/rest/v1/ordenes?id=eq.$orderId',

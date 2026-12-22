@@ -9,6 +9,7 @@ import 'providers/orders_provider.dart';
 import 'providers/route_provider.dart';
 import 'providers/dispatch_provider.dart';
 import 'providers/finances_provider.dart';
+import 'providers/cart_provider.dart';
 import 'screens/splash/splash_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'env.dart';
@@ -52,6 +53,7 @@ void main() async {
           ChangeNotifierProvider(create: (_) => RouteProvider()),
           ChangeNotifierProvider(create: (_) => DispatchProvider()),
           ChangeNotifierProvider(create: (_) => FinancesProvider()),
+          ChangeNotifierProvider(create: (_) => CartProvider()),
         ],
         child: const RepartoApp(),
       ),

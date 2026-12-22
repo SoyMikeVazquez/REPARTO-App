@@ -28,5 +28,13 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Se requiere tu ubicación para mostrar pedidos cercanos y calcular distancias de entrega.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Se requiere tu ubicación para mostrar pedidos cercanos y calcular distancias de entrega.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Se requiere acceso a la cámara para tomar fotos de tu identificación oficial y vehículo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Se requiere acceso a la galería para adjuntar fotos de tu INE, perfil y vehículo.</string>
 </dict>
 </plist>

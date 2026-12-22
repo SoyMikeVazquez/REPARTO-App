@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../theme/app_colors.dart';
 import 'reparto_logo.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/theme_provider.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title;
@@ -27,7 +26,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final authProvider = Provider.of<AuthProvider>(context);
-    final themeProvider = Provider.of<ThemeProvider>(context);
 
     return AppBar(
       titleSpacing: 16,
@@ -53,12 +51,12 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               onTap: () => authProvider.toggleOnlineStatus(),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: authProvider.isOnline
                       ? RepartoColors.statusDeliveredBg
                       : RepartoColors.statusCanceledBg,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(9999),
                   border: Border.all(
                     color: authProvider.isOnline
                         ? RepartoColors.statusDelivered.withValues(alpha: 0.4)
@@ -104,16 +102,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
             const SizedBox(width: 8),
           ],
-          IconButton(
-            icon: Icon(
-              themeProvider.isDarkMode
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-              size: 20,
-            ),
-            tooltip: 'Cambiar tema',
-            onPressed: () => themeProvider.toggleTheme(),
-          ),
           ...?actions,
         ],
       ),

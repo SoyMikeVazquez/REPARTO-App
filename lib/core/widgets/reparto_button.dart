@@ -68,27 +68,48 @@ class RepartoButton extends StatelessWidget {
 
     switch (type) {
       case RepartoButtonType.primary:
+        final bool enabled = !isLoading && onPressed != null;
+        final Color baseColor = customColor ?? RepartoColors.primaryRed;
         button = Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: (customColor ?? RepartoColors.primaryRed)
-                    .withValues(alpha: 0.35),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(9999),
+            gradient: enabled
+                ? (customColor != null
+                    ? LinearGradient(
+                        colors: [baseColor, baseColor],
+                      )
+                    : const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          RepartoColors.primaryOrangeGradientStart,
+                          RepartoColors.primaryOrange,
+                          RepartoColors.primaryOrangeGradientEnd,
+                        ],
+                      ))
+                : null,
+            color: enabled ? null : RepartoColors.lightTextMuted.withValues(alpha: 0.35),
+            boxShadow: enabled
+                ? [
+                    BoxShadow(
+                      color: baseColor.withValues(alpha: 0.38),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
           ),
           child: ElevatedButton(
             onPressed: isLoading ? null : onPressed,
             style: ElevatedButton.styleFrom(
-              backgroundColor: customColor ?? RepartoColors.primaryRed,
+              backgroundColor: Colors.transparent,
+              disabledBackgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
               foregroundColor: Colors.white,
+              disabledForegroundColor: Colors.white70,
               minimumSize: Size(width ?? 0, height),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: const StadiumBorder(),
               elevation: 0,
             ),
             child: childContent,
@@ -97,25 +118,32 @@ class RepartoButton extends StatelessWidget {
         break;
 
       case RepartoButtonType.secondary:
-        button = ElevatedButton(
-          onPressed: isLoading ? null : onPressed,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: isDark
+        button = Container(
+          decoration: BoxDecoration(
+            color: isDark
                 ? RepartoColors.darkCardElevated
                 : RepartoColors.lightCardElevated,
-            foregroundColor: isDark
-                ? RepartoColors.darkTextPrimary
-                : RepartoColors.lightTextPrimary,
-            minimumSize: Size(width ?? 0, height),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: isDark ? RepartoColors.darkBorder : RepartoColors.lightBorder,
-              ),
+            borderRadius: BorderRadius.circular(9999),
+            border: Border.all(
+              color: isDark ? RepartoColors.darkBorder : RepartoColors.lightBorder,
             ),
-            elevation: 0,
           ),
-          child: childContent,
+          child: ElevatedButton(
+            onPressed: isLoading ? null : onPressed,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              disabledBackgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              foregroundColor: isDark
+                  ? RepartoColors.darkTextPrimary
+                  : RepartoColors.lightTextPrimary,
+              minimumSize: Size(width ?? 0, height),
+              shape: const StadiumBorder(),
+              elevation: 0,
+            ),
+            child: childContent,
+          ),
         );
         break;
 
@@ -123,6 +151,9 @@ class RepartoButton extends StatelessWidget {
         button = OutlinedButton(
           onPressed: isLoading ? null : onPressed,
           style: OutlinedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
             foregroundColor: customColor ??
                 (isDark
                     ? RepartoColors.darkTextPrimary
@@ -132,9 +163,7 @@ class RepartoButton extends StatelessWidget {
                   (isDark ? RepartoColors.darkBorder : RepartoColors.lightBorder),
             ),
             minimumSize: Size(width ?? 0, height),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            shape: const StadiumBorder(),
           ),
           child: childContent,
         );
@@ -144,8 +173,12 @@ class RepartoButton extends StatelessWidget {
         button = TextButton(
           onPressed: isLoading ? null : onPressed,
           style: TextButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
             foregroundColor: customColor ?? RepartoColors.primaryRed,
             minimumSize: Size(width ?? 0, height),
+            shape: const StadiumBorder(),
           ),
           child: childContent,
         );

@@ -5,10 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/custom_app_bar.dart';
+import '../../core/widgets/reparto_animations.dart';
 import '../../core/widgets/reparto_card.dart';
 import '../../core/widgets/reparto_button.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/theme_provider.dart';
 import '../auth/login_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -21,11 +21,74 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  void _showDeleteAccountDialog(BuildContext context, AuthProvider auth) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(Icons.warning_amber_outlined, color: Color(0xFFDC2626), size: 28),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '¿Eliminar tu cuenta?',
+                style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Esta acción es definitiva e irreversible. Se borrarán tus datos de repartidor, se revocarán tus accesos y se cerrará tu sesión de acuerdo con las normativas de privacidad.',
+          style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF525252)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              'Cancelar',
+              style: GoogleFonts.inter(color: Colors.grey[700], fontWeight: FontWeight.w600),
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFDC2626),
+              borderRadius: BorderRadius.circular(9999),
+            ),
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                foregroundColor: Colors.white,
+                shape: const StadiumBorder(),
+              ),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                await auth.deleteAccount();
+                if (context.mounted) {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    (route) => false,
+                  );
+                }
+              },
+              child: Text(
+                'Eliminar Cuenta',
+                style: GoogleFonts.inter(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final auth = Provider.of<AuthProvider>(context);
-    final themeProv = Provider.of<ThemeProvider>(context);
     final courier = auth.courier;
 
     return Scaffold(
@@ -43,19 +106,11 @@ class SettingsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: RepartoColors.primaryRed,
-                    child: Text(
-                      auth.courier.name.isNotEmpty
-                          ? auth.courier.name[0]
-                          : 'R',
-                      style: GoogleFonts.outfit(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
+                  AnimatedProfileAvatar(
+                    name: auth.courier.name,
+                    photoUrl: auth.courier.profilePhotoUrl,
+                    size: 56,
+                    isOnline: auth.isOnline,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -109,19 +164,10 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? RepartoColors.darkBgSecondary
-                              : const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.two_wheeler_rounded,
-                          color: RepartoColors.primaryRed,
-                          size: 22,
-                        ),
+                      const AuraIconCircle(
+                        icon: Icons.two_wheeler_outlined,
+                        size: 42,
+                        iconSize: 21,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -149,10 +195,10 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                            horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: RepartoColors.statusDeliveredBg,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(9999),
                         ),
                         child: Text(
                           'Activo',
@@ -170,19 +216,10 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? RepartoColors.darkBgSecondary
-                              : const Color(0xFFFFF5F5),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.backpack_rounded,
-                          color: RepartoColors.primaryRed,
-                          size: 22,
-                        ),
+                      const AuraIconCircle(
+                        icon: Icons.backpack_outlined,
+                        size: 42,
+                        iconSize: 21,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -209,7 +246,7 @@ class SettingsScreen extends StatelessWidget {
                         ),
                       ),
                       const Icon(
-                        Icons.check_circle_rounded,
+                        Icons.check_circle_outlined,
                         color: RepartoColors.statusDelivered,
                         size: 20,
                       ),
@@ -281,21 +318,6 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Tema de Interfaz',
-                        style: GoogleFonts.inter(fontSize: 13),
-                      ),
-                      Switch.adaptive(
-                        value: themeProv.isDarkMode,
-                        activeTrackColor: RepartoColors.primaryRed,
-                        onChanged: (_) => themeProv.toggleTheme(),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
@@ -304,7 +326,7 @@ class SettingsScreen extends StatelessWidget {
             // Web Platform Button
             RepartoButton(
               label: 'Abrir Reparto.mx en Navegador',
-              icon: Icons.open_in_new_rounded,
+              icon: Icons.open_in_new_outlined,
               type: RepartoButtonType.secondary,
               onPressed: _openWebPlatform,
             ),
@@ -313,7 +335,7 @@ class SettingsScreen extends StatelessWidget {
             // Logout
             RepartoButton(
               label: 'Cerrar Sesión',
-              icon: Icons.logout_rounded,
+              icon: Icons.logout_outlined,
               type: RepartoButtonType.outline,
               customColor: RepartoColors.statusCanceled,
               onPressed: () async {
@@ -325,6 +347,16 @@ class SettingsScreen extends StatelessWidget {
                   );
                 }
               },
+            ),
+            const SizedBox(height: 12),
+
+            // Delete Account (Guideline 5.1.1(v))
+            RepartoButton(
+              label: 'Eliminar Cuenta',
+              icon: Icons.delete_forever_outlined,
+              type: RepartoButtonType.outline,
+              customColor: const Color(0xFFDC2626),
+              onPressed: () => _showDeleteAccountDialog(context, auth),
             ),
             const SizedBox(height: 24),
 

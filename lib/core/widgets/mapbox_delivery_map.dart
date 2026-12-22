@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_colors.dart';
 import '../../env.dart';
@@ -9,16 +11,53 @@ import '../../models/route_stop_model.dart';
 
 /// Mapa de navegación interactivo oficial de Reparto.mx potenciado por Mapbox.
 /// Utiliza los estilos oficiales de Mapbox (light-v11 y dark-v11) con el token de acceso configurado.
+class RepartoWhiteMapTileLayer extends StatelessWidget {
+  final bool isDark;
+
+  const RepartoWhiteMapTileLayer({super.key, this.isDark = false});
+
+  // Matriz monocromática de alta luminosidad para dejar el mapa lo más blanco y limpio posible.
+  static const ColorFilter _whiteMonochromeFilter = ColorFilter.matrix(<double>[
+    0.3289, 0.6457, 0.1254, 0, 12,
+    0.3289, 0.6457, 0.1254, 0, 12,
+    0.3289, 0.6457, 0.1254, 0, 12,
+    0,      0,      0,      1, 0,
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final mapboxStyle = isDark ? 'dark-v11' : 'light-v11';
+    final tileLayer = TileLayer(
+      urlTemplate:
+          'https://api.mapbox.com/styles/v1/mapbox/$mapboxStyle/tiles/256/{z}/{x}/{y}@2x?access_token={accessToken}',
+      additionalOptions: const {
+        'accessToken': Env.mapboxAccessToken,
+      },
+      userAgentPackageName: 'pideloseguromx.io',
+      maxZoom: 19,
+      errorTileCallback: (tile, error, stackTrace) {},
+    );
+
+    if (isDark) return tileLayer;
+    return ColorFiltered(
+      colorFilter: _whiteMonochromeFilter,
+      child: tileLayer,
+    );
+  }
+}
+
 class MapboxDeliveryMap extends StatefulWidget {
   final double courierLat;
   final double courierLng;
   final OrderModel? activeOrder;
   final List<OrderModel> nearbyOrders;
   final List<RouteStopModel> stops;
+  final bool isPackageReceived;
   final bool isExpanded;
   final bool isFullScreen;
   final bool showOverlays;
   final bool forceDark;
+  final int recenterTrigger;
   final VoidCallback? onToggleExpand;
   final VoidCallback? onSimulateGps;
   final VoidCallback? onOpenExternalNav;
@@ -31,10 +70,12 @@ class MapboxDeliveryMap extends StatefulWidget {
     this.activeOrder,
     this.nearbyOrders = const [],
     this.stops = const [],
+    this.isPackageReceived = false,
     this.isExpanded = false,
     this.isFullScreen = false,
     this.showOverlays = true,
     this.forceDark = true,
+    this.recenterTrigger = 0,
     this.onToggleExpand,
     this.onSimulateGps,
     this.onOpenExternalNav,
@@ -50,6 +91,10 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
   late final MapController _mapController;
   late final AnimationController _pulseController;
 
+  List<LatLng> _routePoints = [];
+  String? _lastRouteKey;
+  bool _isLoadingRoute = false;
+
   @override
   void initState() {
     super.initState();
@@ -58,19 +103,124 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
       vsync: this,
       duration: const Duration(milliseconds: 1400),
     )..repeat(reverse: true);
+
+    _fetchRouteIfNeeded();
   }
 
   @override
   void didUpdateWidget(covariant MapboxDeliveryMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.courierLat != widget.courierLat ||
-        oldWidget.courierLng != widget.courierLng) {
+        oldWidget.courierLng != widget.courierLng ||
+        oldWidget.recenterTrigger != widget.recenterTrigger) {
       // Mueve suavemente la cámara siguiendo al repartidor
       _mapController.move(
         LatLng(widget.courierLat, widget.courierLng),
         _mapController.camera.zoom,
       );
     }
+
+    if (oldWidget.activeOrder?.id != widget.activeOrder?.id ||
+        oldWidget.isPackageReceived != widget.isPackageReceived) {
+      _fetchRouteIfNeeded();
+    }
+  }
+
+  Future<void> _fetchRouteIfNeeded() async {
+    final active = widget.activeOrder;
+    if (active == null) {
+      if (_routePoints.isNotEmpty) {
+        setState(() {
+          _routePoints = [];
+          _lastRouteKey = null;
+        });
+      }
+      return;
+    }
+
+    final routeKey = '${active.id}_${widget.isPackageReceived}';
+    if (routeKey == _lastRouteKey && _routePoints.isNotEmpty) {
+      return;
+    }
+    _lastRouteKey = routeKey;
+
+    if (_isLoadingRoute) return;
+    _isLoadingRoute = true;
+
+    try {
+      // Trazo de ruta real en carretera vía Mapbox Directions API
+      // Si ya tiene el paquete: Repartidor -> Domicilio del cliente
+      // Si no lo ha recogido: Repartidor -> Sucursal -> Domicilio del cliente
+      final String coordsQuery = widget.isPackageReceived
+          ? '${widget.courierLng},${widget.courierLat};${active.lng},${active.lat}'
+          : '${widget.courierLng},${widget.courierLat};${active.branchLng},${active.branchLat};${active.lng},${active.lat}';
+
+      final uri = Uri.parse(
+        'https://api.mapbox.com/directions/v5/mapbox/driving/$coordsQuery?geometries=geojson&overview=full&access_token=${Env.mapboxAccessToken}',
+      );
+
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['code'] == 'Ok' &&
+            data['routes'] != null &&
+            (data['routes'] as List).isNotEmpty) {
+          final coordinates =
+              data['routes'][0]['geometry']['coordinates'] as List;
+          final points = coordinates
+              .map<LatLng>(
+                (c) => LatLng(
+                  (c[1] as num).toDouble(),
+                  (c[0] as num).toDouble(),
+                ),
+              )
+              .toList();
+
+          if (mounted && points.isNotEmpty) {
+            setState(() {
+              _routePoints = points;
+            });
+            _fitRouteBounds(points);
+            _isLoadingRoute = false;
+            return;
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Error obteniendo ruta de Mapbox Directions: $e');
+    }
+
+    // Fallback: Segmentos directos si no hay internet o falla el API
+    if (mounted) {
+      final fallbackPoints = <LatLng>[
+        LatLng(widget.courierLat, widget.courierLng),
+        if (!widget.isPackageReceived)
+          LatLng(active.branchLat, active.branchLng),
+        LatLng(active.lat, active.lng),
+      ];
+      setState(() {
+        _routePoints = fallbackPoints;
+      });
+      _fitRouteBounds(fallbackPoints);
+    }
+    _isLoadingRoute = false;
+  }
+
+  void _fitRouteBounds(List<LatLng> points) {
+    if (points.length < 2) return;
+    try {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _mapController.fitCamera(
+          CameraFit.coordinates(
+            coordinates: points,
+            padding: const EdgeInsets.fromLTRB(40, 100, 40, 260),
+            maxZoom: 16.0,
+          ),
+        );
+      });
+    } catch (_) {}
   }
 
   @override
@@ -107,21 +257,14 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
     final mapboxStyle = (widget.forceDark || isDark) ? 'dark-v11' : 'light-v11';
     final courierPos = LatLng(widget.courierLat, widget.courierLng);
 
-    // Coordenadas de la sucursal y destino del cliente
-    final branchPos = widget.activeOrder != null
+    // Coordenadas de la sucursal y destino del cliente (SOLO si hay orden activa en curso)
+    final LatLng? branchPos = widget.activeOrder != null
         ? LatLng(widget.activeOrder!.branchLat, widget.activeOrder!.branchLng)
-        : LatLng(widget.courierLat + 0.0020, widget.courierLng + 0.0015);
+        : null;
 
-    final destinationPos = widget.activeOrder != null
+    final LatLng? destinationPos = widget.activeOrder != null
         ? LatLng(widget.activeOrder!.lat, widget.activeOrder!.lng)
-        : LatLng(widget.courierLat + 0.0035, widget.courierLng + 0.0025);
-
-    // Puntos de la ruta activa: Repartidor -> Sucursal (recogida) -> Cliente (entrega)
-    final routePoints = <LatLng>[
-      courierPos,
-      if (widget.activeOrder != null) branchPos,
-      destinationPos,
-    ];
+        : null;
 
     final contentStack = Stack(
       children: [
@@ -135,6 +278,9 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                 initialZoom: 14.6,
                 minZoom: 10.0,
                 maxZoom: 19.0,
+                backgroundColor: (widget.forceDark || isDark)
+                    ? const Color(0xFF111111)
+                    : Colors.white,
                 interactionOptions: const InteractionOptions(
                   flags: InteractiveFlag.all,
                 ),
@@ -152,33 +298,35 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                   errorTileCallback: (tile, error, stackTrace) {},
                 ),
 
-                // Radio de Cobertura de 6 km (Radar en tiempo real)
+                // Radio de Cobertura de 5 km máximo (Detección automática de pedidos)
                 CircleLayer(
                   circles: [
                     CircleMarker(
                       point: courierPos,
-                      radius: 6000, // 6 km de radio
+                      radius: 5000, // 5 km de radio máximo
                       useRadiusInMeter: true,
-                      color: RepartoColors.primaryRed.withValues(alpha: 0.04),
-                      borderColor: RepartoColors.primaryRed.withValues(alpha: 0.22),
+                      color: RepartoColors.primaryOrange.withValues(alpha: 0.05),
+                      borderColor: RepartoColors.primaryOrange.withValues(alpha: 0.35),
                       borderStrokeWidth: 1.5,
                     ),
                   ],
                 ),
 
-                // Polyline de Ruta de Entrega si hay orden activa
-                if (widget.activeOrder != null)
+                // Trazo del trayecto de entrega en carretera (PolylineLayer)
+                if (_routePoints.isNotEmpty)
                   PolylineLayer(
                     polylines: [
+                      // Contorno negro grafito para resaltar el trayecto sobre el mapa claro/oscuro
                       Polyline(
-                        points: routePoints,
-                        strokeWidth: 8.0,
-                        color: RepartoColors.primaryRed.withValues(alpha: 0.25),
+                        points: _routePoints,
+                        strokeWidth: 6.5,
+                        color: const Color(0xFF111111),
                       ),
+                      // Línea principal de trayecto en naranja vivo oficial Reparto
                       Polyline(
-                        points: routePoints,
-                        strokeWidth: 4.5,
-                        color: RepartoColors.primaryRed,
+                        points: _routePoints,
+                        strokeWidth: 4.2,
+                        color: RepartoColors.primaryOrange,
                       ),
                     ],
                   ),
@@ -187,7 +335,7 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                 MarkerLayer(
                   markers: [
                     // 1. Marcadores de la Entrega Activa (Sucursal de recogida y Destino del cliente)
-                    if (widget.activeOrder != null) ...[
+                    if (widget.activeOrder != null && branchPos != null && destinationPos != null) ...[
                       // Sucursal (Origen / Pick up)
                       Marker(
                         point: branchPos,
@@ -208,7 +356,7 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                           ),
                           child: const Center(
                             child: Icon(
-                              Icons.store_rounded,
+                              Icons.store_outlined,
                               color: Colors.white,
                               size: 19,
                             ),
@@ -237,7 +385,7 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                                 ],
                               ),
                               child: const Icon(
-                                Icons.location_on_rounded,
+                                Icons.location_on_outlined,
                                 color: Colors.white,
                                 size: 18,
                               ),
@@ -275,7 +423,7 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                                 ),
                                 child: const Center(
                                   child: Icon(
-                                    Icons.restaurant_rounded,
+                                    Icons.restaurant_outlined,
                                     color: Colors.white,
                                     size: 18,
                                   ),
@@ -317,24 +465,24 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                           return Stack(
                             alignment: Alignment.center,
                             children: [
-                              // Halo translúcido amarillo
+                              // Halo translúcido naranja vivo
                               Container(
                                 width: 38 + (_pulseController.value * 22),
                                 height: 38 + (_pulseController.value * 22),
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: const Color(0xFFEAB308)
+                                  color: RepartoColors.primaryOrange
                                       .withValues(alpha: 0.35 * (1 - _pulseController.value * 0.45)),
                                 ),
                               ),
-                              // Círculo sólido amarillo con anillo oscuro
+                              // Círculo sólido naranja vivo con anillo negro profundo
                               Container(
                                 width: 24,
                                 height: 24,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFACC15),
+                                  color: RepartoColors.primaryOrange,
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: const Color(0xFF1E2024), width: 3.5),
+                                  border: Border.all(color: Colors.black, width: 3.5),
                                   boxShadow: [
                                     BoxShadow(
                                       color: Colors.black.withValues(alpha: 0.4),
@@ -348,7 +496,7 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                                     width: 5,
                                     height: 5,
                                     decoration: const BoxDecoration(
-                                      color: Color(0xFF1E2024),
+                                      color: Color(0xFF1F1F1F),
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -380,7 +528,7 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.96),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: const Color(0xFFE5E5E5)),
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x14000000),
@@ -398,7 +546,7 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: const Icon(
-                              Icons.turn_right_rounded,
+                              Icons.turn_right_outlined,
                               color: RepartoColors.primaryRed,
                               size: 16,
                             ),
@@ -439,7 +587,7 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.96),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: const Color(0xFFE5E5E5)),
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x14000000),
@@ -502,19 +650,19 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _buildMapCircleButton(
-                    icon: Icons.my_location_rounded,
+                    icon: Icons.my_location_outlined,
                     tooltip: 'Centrar en mi ubicación',
                     onTap: _recenterOnCourier,
                   ),
                   const SizedBox(height: 6),
                   _buildMapCircleButton(
-                    icon: Icons.add,
+                    icon: Icons.add_outlined,
                     tooltip: 'Acercar',
                     onTap: _zoomIn,
                   ),
                   const SizedBox(height: 6),
                   _buildMapCircleButton(
-                    icon: Icons.remove,
+                    icon: Icons.remove_outlined,
                     tooltip: 'Alejar',
                     onTap: _zoomOut,
                   ),
@@ -541,7 +689,7 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
-                        color: const Color(0xFF1E293B),
+                        color: const Color(0xFF171717),
                       ),
                     ),
                     Text(
@@ -549,7 +697,7 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
                       style: GoogleFonts.inter(
                         fontSize: 8,
                         fontWeight: FontWeight.w500,
-                        color: const Color(0xFF64748B),
+                        color: const Color(0xFF737373),
                       ),
                     ),
                   ],
@@ -569,7 +717,7 @@ class _MapboxDeliveryMapState extends State<MapboxDeliveryMap>
         color: isDark ? RepartoColors.darkBgSecondary : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? RepartoColors.darkBorder : const Color(0xFFE2E8F0),
+          color: isDark ? RepartoColors.darkBorder : const Color(0xFFE5E5E5),
         ),
         boxShadow: [
           BoxShadow(

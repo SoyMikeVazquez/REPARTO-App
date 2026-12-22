@@ -78,10 +78,10 @@ class MetricsScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
-                                Icons.timer_outlined,
-                                color: RepartoColors.statusInRoute,
-                                size: 22,
+                              const AuraIconCircle(
+                                icon: Icons.timer_outlined,
+                                size: 36,
+                                iconSize: 18,
                               ),
                               const SizedBox(height: 8),
                               Text(
@@ -111,10 +111,11 @@ class MetricsScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
-                                Icons.speed_outlined,
-                                color: RepartoColors.statusDelivered,
-                                size: 22,
+                              const AuraIconCircle(
+                                icon: Icons.speed_outlined,
+                                size: 36,
+                                iconSize: 18,
+                                customColor: RepartoColors.statusDelivered,
                               ),
                               const SizedBox(height: 8),
                               Text(
@@ -144,10 +145,11 @@ class MetricsScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
-                                Icons.two_wheeler_outlined,
-                                color: RepartoColors.statusPending,
-                                size: 22,
+                              const AuraIconCircle(
+                                icon: Icons.two_wheeler_outlined,
+                                size: 36,
+                                iconSize: 18,
+                                customColor: RepartoColors.statusPending,
                               ),
                               const SizedBox(height: 8),
                         Text(
@@ -278,18 +280,11 @@ class MetricsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  Container(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      color: Colors.amber.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.star_rounded,
-                      color: Colors.amber,
-                      size: 32,
-                    ),
+                  const AuraIconCircle(
+                    icon: Icons.star_outline,
+                    size: 50,
+                    iconSize: 26,
+                    customColor: Colors.amber,
                   ),
                   const SizedBox(width: 16),
                   Expanded(

@@ -28,7 +28,10 @@ class AppConstants {
   static const String statusPending = 'pending';
   static const String statusPreparing = 'preparing';
   static const String statusReady = 'ready';
+  static const String statusAssigned = 'assigned';
+  static const String statusPickingUp = 'picking_up';
   static const String statusInRoute = 'in_route';
+  static const String statusArrived = 'arrived';
   static const String statusDelivered = 'delivered';
   static const String statusCanceled = 'canceled';
 
@@ -37,7 +40,10 @@ class AppConstants {
     statusPending: 'Pendiente',
     statusPreparing: 'En Preparación',
     statusReady: 'Listo p/ Recolectar',
-    statusInRoute: 'En Ruta',
+    statusAssigned: 'Repartidor Asignado',
+    statusPickingUp: 'Recolectando en Tienda',
+    statusInRoute: 'En Camino',
+    statusArrived: '¡Ya Llegó!',
     statusDelivered: 'Entregado',
     statusCanceled: 'Cancelado',
   };

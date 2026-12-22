@@ -107,7 +107,7 @@ class CourierDashboardScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         const Icon(
-                          Icons.star_rounded,
+                          Icons.star_outline,
                           color: Colors.amber,
                           size: 18,
                         ),
@@ -362,7 +362,7 @@ class CourierDashboardScreen extends StatelessWidget {
                         child: Row(
                           children: [
                             const Icon(
-                              Icons.restaurant_rounded,
+                              Icons.restaurant_outlined,
                               size: 16,
                               color: RepartoColors.primaryRed,
                             ),
@@ -404,12 +404,12 @@ class CourierDashboardScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: isDark
                                 ? RepartoColors.darkBgSecondary
-                                : const Color(0xFFF8FAFC),
+                                : const Color(0xFFFAFAFA),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: isDark
                                   ? RepartoColors.darkBorder
-                                  : const Color(0xFFE2E8F0),
+                                  : const Color(0xFFE5E5E5),
                             ),
                           ),
                           child: Row(
@@ -444,7 +444,7 @@ class CourierDashboardScreen extends StatelessWidget {
                           Expanded(
                             child: RepartoButton(
                               label: 'Navegar en Mapa',
-                              icon: Icons.navigation_rounded,
+                              icon: Icons.navigation_outlined,
                               type: RepartoButtonType.secondary,
                               height: 44,
                               onPressed: () {
@@ -455,35 +455,51 @@ class CourierDashboardScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          IconButton.filledTonal(
-                            onPressed: () =>
-                                _makeCall(activeOrder.customerPhone),
-                            icon: const Icon(Icons.phone_outlined, size: 20),
-                            tooltip: 'Llamar al cliente',
-                            style: IconButton.styleFrom(
-                              backgroundColor: isDark
+                          Container(
+                            decoration: BoxDecoration(
+                              color: isDark
                                   ? RepartoColors.darkCardElevated
-                                  : const Color(0xFFF1F5F9),
-                              foregroundColor: isDark
-                                  ? RepartoColors.darkTextPrimary
-                                  : RepartoColors.lightTextPrimary,
-                              minimumSize: const Size(44, 44),
+                                  : const Color(0xFFF5F5F5),
+                              shape: BoxShape.circle,
+                            ),
+                            child: IconButton(
+                              onPressed: () =>
+                                  _makeCall(activeOrder.customerPhone),
+                              icon: const Icon(Icons.phone_outlined, size: 20),
+                              tooltip: 'Llamar al cliente',
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                surfaceTintColor: Colors.transparent,
+                                foregroundColor: isDark
+                                    ? RepartoColors.darkTextPrimary
+                                    : RepartoColors.lightTextPrimary,
+                                minimumSize: const Size(44, 44),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          IconButton.filledTonal(
-                            onPressed: () => _openWhatsApp(
-                              activeOrder.customerPhone,
-                              activeOrder.customerName,
-                            ),
-                            icon: const Icon(Icons.chat_bubble_outline, size: 20),
-                            tooltip: 'Enviar WhatsApp',
-                            style: IconButton.styleFrom(
-                              backgroundColor: isDark
+                          Container(
+                            decoration: BoxDecoration(
+                              color: isDark
                                   ? RepartoColors.darkCardElevated
                                   : const Color(0xFFECFDF5),
-                              foregroundColor: RepartoColors.statusDelivered,
-                              minimumSize: const Size(44, 44),
+                              shape: BoxShape.circle,
+                            ),
+                            child: IconButton(
+                              onPressed: () => _openWhatsApp(
+                                activeOrder.customerPhone,
+                                activeOrder.customerName,
+                              ),
+                              icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                              tooltip: 'Enviar WhatsApp',
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                surfaceTintColor: Colors.transparent,
+                                foregroundColor: RepartoColors.statusDelivered,
+                                minimumSize: const Size(44, 44),
+                              ),
                             ),
                           ),
                         ],
@@ -493,7 +509,7 @@ class CourierDashboardScreen extends StatelessWidget {
                       // Touch-Friendly Action Buttons (Row 2: Big Primary Delivery Completion)
                       RepartoButton(
                         label: 'Completar Entrega / Firma',
-                        icon: Icons.check_circle_rounded,
+                        icon: Icons.check_circle_outlined,
                         height: 48,
                         width: double.infinity,
                         onPressed: () {
@@ -589,7 +605,7 @@ class CourierDashboardScreen extends StatelessWidget {
                           ),
                           child: const Center(
                             child: Icon(
-                              Icons.delivery_dining_rounded,
+                              Icons.delivery_dining_outlined,
                               color: RepartoColors.primaryRed,
                               size: 22,
                             ),

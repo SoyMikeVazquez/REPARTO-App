@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/custom_app_bar.dart';
 import '../../core/widgets/reparto_card.dart';
 import '../../core/widgets/reparto_badge.dart';
+import '../../core/widgets/reparto_animations.dart';
 import '../../providers/orders_provider.dart';
 import 'order_detail_screen.dart';
 
@@ -49,13 +50,13 @@ class OrdersListScreen extends StatelessWidget {
                   onChanged: (val) => ordersProv.setSearchQuery(val),
                   decoration: InputDecoration(
                     hintText: 'Buscar por ID, cliente o dirección...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    prefixIcon: const Icon(Icons.search_outlined, size: 20),
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 10),
                     suffixIcon: ordersProv.searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
+                            icon: const Icon(Icons.clear_outlined, size: 18),
                             onPressed: () => ordersProv.setSearchQuery(''),
                           )
                         : null,
@@ -237,6 +238,35 @@ class OrdersListScreen extends StatelessWidget {
                                 ],
                               ),
                               const SizedBox(height: 12),
+                              if ((order.courierId != null && order.courierId!.isNotEmpty) ||
+                                  order.courierPhotoUrl != null ||
+                                  order.courierName != null) ...[
+                                Row(
+                                  children: [
+                                    RepartoCourierAvatar(
+                                      name: order.courierName ?? 'Repartidor',
+                                      photoUrl: order.courierPhotoUrl,
+                                      size: 24,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Repartidor: ${order.courierName ?? 'Asignado'}',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: isDark
+                                              ? RepartoColors.darkTextSecondary
+                                              : RepartoColors.lightTextSecondary,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                              ],
                               Divider(
                                 color: isDark
                                     ? RepartoColors.darkBorder
